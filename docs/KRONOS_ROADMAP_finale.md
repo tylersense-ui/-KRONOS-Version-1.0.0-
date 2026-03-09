@@ -721,9 +721,9 @@ function emergencyCrashDump(ns, error) {
 | 3.2 | `core/ram-manager.js` | 2.0 GB | 700 | Distributed RAM allocation (bin-packing) |🟢 Livré |
 | 3.3 | `core/target-selector.js` | 2.5 GB | 600 | EV/s-based target analysis + adaptive multi-target scaling |🟢 Livré |
 | 3.4 | `core/batcher.js` | 3.0 GB | 800 | HWGW batch calculation engine |🟢 Livré |
-| 3.5 | `core/controller.js` | 2.5 GB | 600 | Single controller instance | 🔴 Critical |
-| 3.6 | `core/controller-pool.js` | 3.0 GB | 500 | Multi-controller dispatcher | 🟡 High |
-| 3.7 | `core/stability-guard.js` | 2.0 GB | 400 | Batch drift detection and recovery | 🔴 Critical |
+| 3.5 | `core/controller.js` | 2.5 GB | 600 | Single controller instance |🟢 Livré |
+| 3.6 | `core/controller-pool.js` | 3.0 GB | 500 | Multi-controller dispatcher |🟢 Livré |
+| 3.7 | `core/stability-guard.js` | 2.0 GB | 400 | Batch drift detection and recovery |🟢 Livré |
 | 3.8 | `core/prep-server.js` | 2.0 GB | 300 | Server preparation (grow to max, weaken to min) | 🔴 Critical |
 
 **Phase 3 Total:** 19.5 GB RAM, ~4,500 lines

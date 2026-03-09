@@ -1,6 +1,10 @@
 /core/batcher.js
+/core/controller-pool.js
+/core/controller.js
 /core/network-manger.js
+/core/prep-server.js
 /core/ram-manager.js
+/core/stability-guard.js
 /core/target-selector.js
 /lib/ascii-art.js
 /lib/color-codes.js
@@ -14,6 +18,8 @@
 /lib/ports.js
 /lib/self-test.js
 /lib/toast-manger.js
+/tests/test-phantasy.js
+/tests/test-prep-phantasy.js
 /workers/grow.js
 /workers/hack.js
 /workers/share.js
