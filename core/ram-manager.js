@@ -323,6 +323,59 @@ export function releaseRam(ns, reservationId) {
 }
 
 /**
+ * Reserve RAM for multiple allocations (prevents allocation conflicts)
+ * @param {NS} ns - Netscript object  
+ * @param {Object[]} allocations - Array of {hostname, threads, ram}
+ * @returns {string[]} Array of reservation IDs
+ */
+export function reserveAllocations(ns, allocations) {
+    const reservationIds = [];
+    
+    try {
+        for (const alloc of allocations) {
+            const reservationId = reserveRam(ns, alloc.hostname, alloc.ram);
+            
+            if (reservationId) {
+                reservationIds.push(reservationId);
+            } else {
+                // Failed to reserve - release all previous reservations
+                warn(ns, CONFIG.MODULE, 
+                    `Failed to reserve ${alloc.ram.toFixed(2)}GB on ${alloc.hostname}, rolling back`);
+                
+                for (const id of reservationIds) {
+                    releaseRam(ns, id);
+                }
+                
+                return [];
+            }
+        }
+        
+        return reservationIds;
+        
+    } catch (e) {
+        error(ns, CONFIG.MODULE, `Allocation reservation failed: ${e.message}`);
+        
+        // Cleanup on error
+        for (const id of reservationIds) {
+            releaseRam(ns, id);
+        }
+        
+        return [];
+    }
+}
+
+/**
+ * Release multiple reservations at once
+ * @param {NS} ns - Netscript object
+ * @param {string[]} reservationIds - Array of reservation IDs
+ */
+export function releaseAllocations(ns, reservationIds) {
+    for (const id of reservationIds) {
+        releaseRam(ns, id);
+    }
+}
+
+/**
  * Release all reservations on a server
  * @param {NS} ns - Netscript object
  * @param {string} hostname - Server hostname

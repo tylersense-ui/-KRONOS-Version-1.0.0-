@@ -37,7 +37,7 @@
 import { DEBUG } from "/lib/constants.js";
 import { info, debug, warn, error } from "/lib/logger.js";
 import { formatMoney, formatRAM } from "/lib/math.js";
-import { allocateRam } from "/core/ram-manager.js";
+import { allocateRam, reserveAllocations, releaseAllocations } from "/core/ram-manager.js";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 🔧 MODULE CONFIGURATION
@@ -93,18 +93,8 @@ export async function deployBatch(ns, batch) {
         
         info(ns, CONFIG.MODULE, `Deploying batch ${batchId} on ${batch.target}`);
         
-        // Allocate RAM for batch
-        const totalRam = batch.totalRam;
-        const allocations = allocateRam(ns, totalRam, 1.75); // Use avg worker RAM
-        
-        if (allocations.length === 0) {
-            error(ns, CONFIG.MODULE, `Failed to allocate ${formatRAM(totalRam)} for batch ${batchId}`);
-            return {
-                success: false,
-                batchId: batchId,
-                error: "RAM allocation failed"
-            };
-        }
+        // Track all reservations for cleanup
+        let allReservations = [];
         
         // Initialize batch tracking
         const batchTracking = {
@@ -115,7 +105,7 @@ export async function deployBatch(ns, batch) {
                 grow: [],
                 weaken2: []
             },
-            allocations: allocations,
+            allocations: {},
             status: "DEPLOYING",
             deployTime: Date.now(),
             endTime: Date.now() + batch.timing.cycleTime
@@ -123,31 +113,104 @@ export async function deployBatch(ns, batch) {
         
         ACTIVE_BATCHES.batches[batchId] = batchTracking;
         
-        // Deploy operations with delays
+        // Deploy operations with SEPARATE RAM allocations + RESERVATIONS
         const deployPromises = [];
         
-        // Deploy hack
-        deployPromises.push(
-            deployOperation(ns, "hack", batch.operations.hack, allocations, batch.target, batchId)
-        );
+        // Deploy hack with its own allocation
+        const hackAlloc = allocateRam(ns, batch.operations.hack.ram, 1.70);
+        if (hackAlloc.length > 0) {
+            // RESERVE RAM immediately to prevent conflicts
+            const hackReservations = reserveAllocations(ns, hackAlloc);
+            if (hackReservations.length > 0) {
+                allReservations = allReservations.concat(hackReservations);
+                batchTracking.allocations.hack = hackAlloc;
+                deployPromises.push(
+                    deployOperation(ns, "hack", batch.operations.hack, hackAlloc, batch.target, batchId)
+                );
+            } else {
+                warn(ns, CONFIG.MODULE, `Failed to reserve RAM for hack operation`);
+            }
+        } else {
+            warn(ns, CONFIG.MODULE, `Failed to allocate ${formatRAM(batch.operations.hack.ram)} for hack operation`);
+        }
         
-        // Deploy weaken1
-        deployPromises.push(
-            deployOperation(ns, "weaken1", batch.operations.weaken1, allocations, batch.target, batchId)
-        );
+        // Deploy weaken1 with its own allocation
+        const weaken1Alloc = allocateRam(ns, batch.operations.weaken1.ram, 1.75);
+        if (weaken1Alloc.length > 0) {
+            const weaken1Reservations = reserveAllocations(ns, weaken1Alloc);
+            if (weaken1Reservations.length > 0) {
+                allReservations = allReservations.concat(weaken1Reservations);
+                batchTracking.allocations.weaken1 = weaken1Alloc;
+                deployPromises.push(
+                    deployOperation(ns, "weaken1", batch.operations.weaken1, weaken1Alloc, batch.target, batchId)
+                );
+            } else {
+                warn(ns, CONFIG.MODULE, `Failed to reserve RAM for weaken1 operation`);
+            }
+        } else {
+            warn(ns, CONFIG.MODULE, `Failed to allocate ${formatRAM(batch.operations.weaken1.ram)} for weaken1 operation`);
+        }
         
-        // Deploy grow
-        deployPromises.push(
-            deployOperation(ns, "grow", batch.operations.grow, allocations, batch.target, batchId)
-        );
+        // Deploy grow with its own allocation
+        const growAlloc = allocateRam(ns, batch.operations.grow.ram, 1.75);
+        if (growAlloc.length > 0) {
+            const growReservations = reserveAllocations(ns, growAlloc);
+            if (growReservations.length > 0) {
+                allReservations = allReservations.concat(growReservations);
+                batchTracking.allocations.grow = growAlloc;
+                deployPromises.push(
+                    deployOperation(ns, "grow", batch.operations.grow, growAlloc, batch.target, batchId)
+                );
+            } else {
+                warn(ns, CONFIG.MODULE, `Failed to reserve RAM for grow operation`);
+            }
+        } else {
+            warn(ns, CONFIG.MODULE, `Failed to allocate ${formatRAM(batch.operations.grow.ram)} for grow operation`);
+        }
         
-        // Deploy weaken2
-        deployPromises.push(
-            deployOperation(ns, "weaken2", batch.operations.weaken2, allocations, batch.target, batchId)
-        );
+        // Deploy weaken2 with its own allocation
+        const weaken2Alloc = allocateRam(ns, batch.operations.weaken2.ram, 1.75);
+        if (weaken2Alloc.length > 0) {
+            const weaken2Reservations = reserveAllocations(ns, weaken2Alloc);
+            if (weaken2Reservations.length > 0) {
+                allReservations = allReservations.concat(weaken2Reservations);
+                batchTracking.allocations.weaken2 = weaken2Alloc;
+                deployPromises.push(
+                    deployOperation(ns, "weaken2", batch.operations.weaken2, weaken2Alloc, batch.target, batchId)
+                );
+            } else {
+                warn(ns, CONFIG.MODULE, `Failed to reserve RAM for weaken2 operation`);
+            }
+        } else {
+            warn(ns, CONFIG.MODULE, `Failed to allocate ${formatRAM(batch.operations.weaken2.ram)} for weaken2 operation`);
+        }
+        
+        // Check if we could allocate for all operations
+        if (deployPromises.length < 4) {
+            error(ns, CONFIG.MODULE, 
+                `Could not allocate RAM for all operations (got ${deployPromises.length}/4)`);
+            
+            batchTracking.status = "FAILED";
+            ACTIVE_BATCHES.totalFailed++;
+            
+            // Release all reservations
+            releaseAllocations(ns, allReservations);
+            
+            await killBatch(ns, batchId);
+            
+            return {
+                success: false,
+                batchId: batchId,
+                error: "RAM allocation failed for one or more operations"
+            };
+        }
         
         // Wait for all deployments
         const results = await Promise.all(deployPromises);
+        
+        // CRITICAL: Release reservations AFTER deployment
+        // Workers are now running and consuming RAM for real
+        releaseAllocations(ns, allReservations);
         
         // Check if all succeeded
         const allSuccess = results.every(r => r.success);
@@ -156,14 +219,20 @@ export async function deployBatch(ns, batch) {
             batchTracking.status = "ACTIVE";
             ACTIVE_BATCHES.totalDeployed++;
             
+            const totalAllocations = 
+                (hackAlloc?.length || 0) + 
+                (weaken1Alloc?.length || 0) + 
+                (growAlloc?.length || 0) + 
+                (weaken2Alloc?.length || 0);
+            
             info(ns, CONFIG.MODULE, 
-                `Batch ${batchId} deployed successfully: ${batch.totalThreads} threads across ${allocations.length} servers`);
+                `Batch ${batchId} deployed successfully: ${batch.totalThreads} threads across ${totalAllocations} server allocations`);
             
             return {
                 success: true,
                 batchId: batchId,
                 batch: batch,
-                allocations: allocations,
+                allocations: batchTracking.allocations,
                 endTime: batchTracking.endTime
             };
         } else {
@@ -204,13 +273,8 @@ export async function deployBatch(ns, batch) {
  */
 async function deployOperation(ns, opName, operation, allocations, target, batchId) {
     try {
-        // Wait for delay
-        if (operation.delay > 0) {
-            await ns.sleep(operation.delay);
-        }
-        
         debug(ns, CONFIG.MODULE, 
-            `Deploying ${opName}: ${operation.threads} threads after ${operation.delay}ms delay`);
+            `Deploying ${opName}: ${operation.threads} threads with ${operation.delay}ms delay`);
         
         const pids = [];
         let threadsRemaining = operation.threads;
@@ -224,13 +288,17 @@ async function deployOperation(ns, opName, operation, allocations, target, batch
             
             if (threadsForServer <= 0) continue;
             
-            // Deploy worker
+            // CRITICAL FIX: Copy worker script to target server first!
+            await ns.scp(operation.script, alloc.hostname);
+            
+            // Deploy worker with delay parameter
             const pid = ns.exec(
                 operation.script,
                 alloc.hostname,
                 threadsForServer,
                 target,
-                batchId  // Pass batch ID for tracking
+                batchId,         // Pass batch ID for tracking
+                operation.delay  // Pass delay to worker (will sleep before executing)
             );
             
             if (pid === 0) {

@@ -282,25 +282,25 @@ export function calculateBatch(ns, target, hackPercent = CONFIG.HACK_PERCENT_DEF
                     threads: hackThreads,
                     ram: ramHack,
                     delay: timing.delays.hack,
-                    script: "/workers/hack.js"
+                    script: "workers/hack.js"
                 },
                 weaken1: {
                     threads: weaken1Threads,
                     ram: ramWeaken1,
                     delay: timing.delays.weaken1,
-                    script: "/workers/weaken.js"
+                    script: "workers/weaken.js"
                 },
                 grow: {
                     threads: growThreads,
                     ram: ramGrow,
                     delay: timing.delays.grow,
-                    script: "/workers/grow.js"
+                    script: "workers/grow.js"
                 },
                 weaken2: {
                     threads: weaken2Threads,
                     ram: ramWeaken2,
                     delay: timing.delays.weaken2,
-                    script: "/workers/weaken.js"
+                    script: "workers/weaken.js"
                 }
             },
             
@@ -389,12 +389,12 @@ export function calculatePrepBatch(ns, target) {
                 weaken: {
                     threads: totalWeakenThreads,
                     ram: ramWeaken,
-                    script: "/workers/weaken.js"
+                    script: "workers/weaken.js"
                 },
                 grow: {
                     threads: growThreads,
                     ram: ramGrow,
-                    script: "/workers/grow.js"
+                    script: "workers/grow.js"
                 }
             },
             

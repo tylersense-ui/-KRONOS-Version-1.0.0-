@@ -298,12 +298,19 @@ export async function main(ns) {
     
     // Production mode - execute hack
     const target = args[0];
+    const batchId = args[1] || "UNKNOWN";
+    const delay = parseInt(args[2]) || 0;
     
     if (!target) {
-        ns.print("❌ Usage: run hack.js <target>");
+        ns.print("❌ Usage: run hack.js <target> [batchId] [delay]");
         ns.print("❌ Example: run hack.js n00dles");
         ns.print("ℹ️  Test mode: run hack.js --test");
         return;
+    }
+    
+    // Wait for delay if specified
+    if (delay > 0) {
+        await ns.sleep(delay);
     }
     
     // Execute hack operation

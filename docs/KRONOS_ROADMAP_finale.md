@@ -724,7 +724,7 @@ function emergencyCrashDump(ns, error) {
 | 3.5 | `core/controller.js` | 2.5 GB | 600 | Single controller instance |🟢 Livré |
 | 3.6 | `core/controller-pool.js` | 3.0 GB | 500 | Multi-controller dispatcher |🟢 Livré |
 | 3.7 | `core/stability-guard.js` | 2.0 GB | 400 | Batch drift detection and recovery |🟢 Livré |
-| 3.8 | `core/prep-server.js` | 2.0 GB | 300 | Server preparation (grow to max, weaken to min) | 🔴 Critical |
+| 3.8 | `core/prep-server.js` | 2.0 GB | 300 | Server preparation (grow to max, weaken to min) |🟢 Livré |
 
 **Phase 3 Total:** 19.5 GB RAM, ~4,500 lines
 
@@ -838,7 +838,7 @@ function emergencyCrashDump(ns, error) {
 |----------|-------|---------------|-----------|------------------|
 | **Foundation** | 12 | 3,820 | 7.5 GB | 🟢 Livré |
 | **Workers** | 4 | 400 | 9.2 GB | 🟢 Livré |
-| **Core Engine** | 8 | 5,300 | 19.5 GB | 11 sessions |
+| **Core Engine** | 8 | 5,300 | 19.5 GB | 🟢 Livré |
 | **Kernel** | 5 | 3,100 | 11.5 GB | 9 sessions |
 | **Daemons** | 10 | 8,800 | 31.0 GB | 16 sessions |
 | **Tools** | 8 | 2,800 | 13.0 GB | 7 sessions |

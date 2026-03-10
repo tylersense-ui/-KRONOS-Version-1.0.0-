@@ -298,12 +298,19 @@ export async function main(ns) {
     
     // Production mode - execute weaken
     const target = args[0];
+    const batchId = args[1] || "UNKNOWN";
+    const delay = parseInt(args[2]) || 0;
     
     if (!target) {
-        ns.print("❌ Usage: run weaken.js <target>");
+        ns.print("❌ Usage: run weaken.js <target> [batchId] [delay]");
         ns.print("❌ Example: run weaken.js n00dles");
         ns.print("ℹ️  Test mode: run weaken.js --test");
         return;
+    }
+    
+    // Wait for delay if specified
+    if (delay > 0) {
+        await ns.sleep(delay);
     }
     
     // Execute weaken operation

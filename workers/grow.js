@@ -298,12 +298,19 @@ export async function main(ns) {
     
     // Production mode - execute grow
     const target = args[0];
+    const batchId = args[1] || "UNKNOWN";
+    const delay = parseInt(args[2]) || 0;
     
     if (!target) {
-        ns.print("❌ Usage: run grow.js <target>");
+        ns.print("❌ Usage: run grow.js <target> [batchId] [delay]");
         ns.print("❌ Example: run grow.js n00dles");
         ns.print("ℹ️  Test mode: run grow.js --test");
         return;
+    }
+    
+    // Wait for delay if specified
+    if (delay > 0) {
+        await ns.sleep(delay);
     }
     
     // Execute grow operation

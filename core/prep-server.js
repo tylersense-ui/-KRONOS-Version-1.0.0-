@@ -61,8 +61,8 @@ const CONFIG = {
     MAX_PREP_TIME_MS: 600000,       // Max 10 minutes per prep
     
     // Worker scripts
-    WEAKEN_SCRIPT: "/workers/weaken.js",
-    GROW_SCRIPT: "/workers/grow.js",
+    WEAKEN_SCRIPT: "workers/weaken.js",
+    GROW_SCRIPT: "workers/grow.js",
     
     // RAM costs
     WEAKEN_RAM: 1.75,
@@ -285,6 +285,9 @@ export async function prepServer(ns, hostname, options = {}) {
                 const threadsForServer = Math.min(threadsRemaining, alloc.threads);
                 
                 if (threadsForServer <= 0) continue;
+                
+                // CRITICAL FIX: Copy worker script to server first!
+                await ns.scp(script, alloc.hostname);
                 
                 const pid = ns.exec(script, alloc.hostname, threadsForServer, hostname);
                 
